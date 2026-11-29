@@ -174,6 +174,19 @@ class Controller:
             self.notify(msg, important)
         return result
 
+    def leave(self, olddb, newdb=None):
+        """library_about_to_change(olddb, newdb).
+
+        calibre opens the new library *before* this hook.  When it reopens
+        the same library (after "Restore database", for example) the new
+        connection already holds its own cached copy of the prefs, so the
+        save must go there or library_changed() would read a stale profile.
+        """
+        target = olddb
+        if newdb is not None and LibraryRef.from_db(newdb).key == LibraryRef.from_db(olddb).key:
+            target = newdb
+        return self.autosave(target, reason='leave')
+
     def autosave(self, db, reason='leave'):
         """Sticky mode: store the current sources into the library ``db``.
 

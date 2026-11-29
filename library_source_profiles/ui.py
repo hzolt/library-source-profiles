@@ -140,8 +140,9 @@ class LibrarySourceProfilesAction(InterfaceAction):
 
     @hook
     def library_about_to_change(self, olddb, db):
-        # olddb is still open here; calibre closes it after library_changed().
-        self.controller.autosave(olddb, reason='leave')
+        # Both libraries are open here: calibre opens db before this hook and
+        # keeps olddb loaded afterwards (the content server may use it).
+        self.controller.leave(olddb, db)
 
     @hook
     def library_changed(self, db):

@@ -99,7 +99,7 @@ go to the tray notifier, and appear even with `notify_on_switch` off.
 | calibre call | Controller | Notes |
 |---|---|---|
 | `initialization_complete()` | `ensure_default_profile()`, then `apply_library(current_db)` | The only startup hook. calibre does **not** call `library_changed` for the library it starts with |
-| `library_about_to_change(olddb, db)` | `autosave(olddb)` | `olddb` is still open. calibre closes it only after `library_changed` |
+| `library_about_to_change(olddb, db)` | `leave(olddb, db)` → `autosave(olddb)` | Both libraries are open. If `db` is the *same* library reopened (e.g. Restore database), the save goes to `db` (see 4.2) |
 | `library_changed(db)` | `apply_library(db)` | |
 | `shutting_down()` | `autosave(current_db)` | The library is still open. calibre does not catch exceptions here, so the plugin catches everything |
 
@@ -167,7 +167,14 @@ Actions that switch sources ask for confirmation while jobs are running (see 4.4
 2. `library_about_to_change(olddb, db)` is called for every action, each in its own try/except.
 3. The views switch to the new db.
 4. `library_changed(db)` is called for every action, each in its own try/except.
-5. `library_broker.gui_library_changed(db, olddb)` closes the old db.
+5. `library_broker.gui_library_changed(db, olddb)` keeps the old db loaded, because the content
+   server may still use it, and prunes it later. It is closed at once only when the same
+   library was reopened (Restore database, for example).
+
+When the same library is reopened, two connections to one `metadata.db` exist during the
+hooks, and each keeps its own in-memory prefs. A sticky save into `olddb` would not be seen by
+`db`, so `library_changed(db)` would apply a stale profile. `Controller.leave` therefore saves
+into `db` when both refer to the same path.
 
 ### 4.3 Shutdown (`calibre/gui2/ui.py`, `shutdown`)
 

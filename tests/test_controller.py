@@ -1,7 +1,7 @@
 """Session behaviour, following the manual test plan in docs/PLAN.md section 7."""
 
 import pytest
-from conftest import BOOK_SOURCES
+from conftest import BOOK_SOURCES, FakeDB
 
 from calibre_plugins.library_source_profiles import profiles as P
 from calibre_plugins.library_source_profiles.controller import (
@@ -32,7 +32,7 @@ def start(ctl, db):
 
 def switch(ctl, old, new):
     """What library_about_to_change() + library_changed() do."""
-    ctl.autosave(old)
+    ctl.leave(old, new)
     return ctl.apply_library(new, 'switch')
 
 
@@ -132,6 +132,17 @@ def test_library_renamed_keeps_profile(ctl, registry, books, comics):
     start(ctl, books)
     comics.library_path = '/elsewhere/Comics (renamed)'  # profile lives in metadata.db
     switch(ctl, books, comics)
+    assert registry.enabled == {'Comicvine'}
+
+
+def test_reopening_same_library_saves_to_new_connection(ctl, registry, books):
+    # e.g. Restore database: calibre opens a second connection to the same
+    # library, with its own prefs cache, before library_about_to_change().
+    start(ctl, books)
+    registry.enabled = {'Comicvine'}
+    reopened = FakeDB(books.library_path)
+    switch(ctl, books, reopened)
+    assert P.load(reopened)['enabled_sources'] == ['Comicvine']
     assert registry.enabled == {'Comicvine'}
 
 
