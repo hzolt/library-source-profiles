@@ -197,19 +197,22 @@ class Controller:
         library without a profile keeps following the default until the user
         actually changes something there.
         """
-        if not self.autosave_enabled:
-            return False
         lib = LibraryRef.from_db(db)
+        if not self.autosave_enabled:
+            self.log('%s (%s): auto-save is off (%s)' % (
+                reason, lib.name, 'dry run' if self.dry_run else self.mode))
+            return False
         if not self.is_active(db):
-            self.log('%s: not saving %s, its profile was not applied in this session' % (reason, lib.name))
+            self.log('%s (%s): not saving, its profile was not applied in this session' % (reason, lib.name))
             return False
         profile, origin = self.resolve(db)
         if not profiles.plan(profile, self.new_source_policy, self.registry).changes:
+            self.log('%s (%s): sources unchanged, nothing to save' % (reason, lib.name))
             return False
         new = profiles.capture(previous=profile, registry=self.registry)
         profiles.save(db, new)
         self.active = Active(lib, ORIGIN_LIBRARY)
-        self.log('%s: saved %s: %s' % (reason, lib.name, ', '.join(new['enabled_sources']) or 'none'))
+        self.log('%s (%s): saved %s' % (reason, lib.name, ', '.join(new['enabled_sources']) or 'none'))
         return True
 
     # }}}
@@ -234,8 +237,7 @@ class Controller:
         return self.apply_library(db, reason='manual')
 
     def save_current(self, db):
-        profile, _ = self.resolve(db)
-        new = profiles.capture(previous=profile, registry=self.registry)
+        new = profiles.capture(previous=self.resolve(db)[0], registry=self.registry)
         profiles.save(db, new)
         self.active = Active(LibraryRef.from_db(db), ORIGIN_LIBRARY)
         return new

@@ -82,14 +82,14 @@ def main():
     ctl.ensure_default_profile()
     ctl.apply_library(books, 'startup')
     check(set(settings['default_profile']['enabled_sources']) == books_set, 'default captured')
-    ctl.autosave(books, 'leave')
+    ctl.leave(books, comics)
     ctl.apply_library(comics, 'switch')
     set_sources(comics_set)
-    ctl.autosave(comics, 'leave')
+    ctl.leave(comics, books)
     ctl.apply_library(books, 'switch')
     check(enabled_now() == books_set, 'books sources restored')
     check(set(P.load(comics)['enabled_sources']) == comics_set, 'comics profile saved in metadata.db')
-    ctl.autosave(books, 'leave')
+    ctl.leave(books, comics)
     ctl.apply_library(comics, 'switch')
     check(enabled_now() == comics_set, 'comics sources restored')
     check(msgs and msgs[-1].startswith('Metadata sources (Test-Comics): '), 'status message')
@@ -101,12 +101,17 @@ def main():
     check(set(P.load(reopened)['enabled_sources']) == comics_set, 'profile survives reopening the library')
     reopened.close()
     with open(os.path.join(config_dir, 'customize.py.json')) as f:
-        disabled = set(json.load(f).get('disabled_plugins', []))
+        disabled = json.load(f).get('disabled_plugins', {})
+    disabled = set(disabled.get('__value__', ()))  # calibre's JSON encoding of a set
     check(books_set <= disabled, 'customize.py.json updated on disk')
     out = subprocess.run(
+        # No comprehensions: calibre-debug -c code cannot see its imports from inside them
         [os.environ.get('CALIBRE_DEBUG_EXE', 'calibre-debug'), '-c',
-         'from calibre.customize.ui import all_metadata_plugins, is_disabled;'
-         'print("|".join(sorted(p.name for p in all_metadata_plugins() if not is_disabled(p))))'],
+         'from calibre.customize.ui import all_metadata_plugins, is_disabled\n'
+         'names = []\n'
+         'for p in all_metadata_plugins():\n'
+         '    if not is_disabled(p): names.append(p.name)\n'
+         'print("|".join(sorted(names)))'],
         capture_output=True, text=True).stdout.strip().splitlines()
     seen = set(out[-1].split('|')) if out and out[-1] else set()
     check(seen == comics_set, 'a new process sees the switched sources (%s)' % ', '.join(sorted(seen)))

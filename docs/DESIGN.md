@@ -209,24 +209,38 @@ calibre's prefs *backup* file at the next shutdown. This doesn't matter in pract
 | `get_icons(name, plugin_name='')`, injected into plugin modules | yes, with a one-argument fallback |
 | `InterfaceAction.create_menu_action(menu, unique_name, text, icon, ..., triggered=...)` | yes |
 
-## 5. Remaining spike items (need a real desktop session)
+## 5. Verification status
 
-- [ ] Run `calibre-debug -g`, switch libraries a few times, and confirm the logged hook order
-      (`[Library Source Profiles] startup/switch/leave/shutdown`).
+Run in this repository's development container against **calibre 7.6** (Ubuntu package, Linux,
+offscreen Qt):
+
+| Check | Tool | Result |
+|---|---|---|
+| Rules and model, 28 cases | `python -m pytest` | pass |
+| Real registry, real `metadata.db`, change visible to a new process, dialog and settings widget | `scripts/integration_check.py` | pass |
+| Real GUI: hook order `startup → leave → switch → shutdown`, Comics profile applied, no plugin errors | `scripts/gui_smoke.sh` | pass |
+
+Phase 0 spike items still open, because they need a desktop session:
+
+- [x] Hook order at startup, on switch and on shutdown (`gui_smoke.sh`, calibre 7.6).
+- [x] `olddb` usable inside `library_about_to_change` (source, 4.2; sticky save in
+      `integration_check.py`).
+- [x] A switched set reaches new worker processes (`integration_check.py` §5).
 - [ ] Open the *Download metadata* dialog right after a switch: the source list shows the new
-      set.
-- [ ] Start a bulk download, try to switch: calibre refuses. Then use *Re-apply* during the
-      download: the confirmation appears.
-- [ ] Preferences → Metadata download open in a second window during a switch (unlikely):
-      check that nothing is overwritten.
-- [ ] Test on the oldest supported calibre (6.0). The `qt.core` imports need 6.0 or later.
+      set. Expected from the source (4.4).
+- [ ] Start a bulk download and try to switch: calibre refuses. Then use *Re-apply* during the
+      download: the confirmation appears. Check whether `has_jobs()` counts the bulk download.
+- [ ] Preferences → Metadata download open during a switch (unlikely): check that nothing is
+      overwritten.
+- [ ] Windows, and the oldest supported calibre (6.0, needed for `qt.core`).
+- [ ] Toolbar button and menu, by eye (the smoke test runs offscreen).
 
 ## 6. Test coverage
 
 | PLAN §7 case | Automated test |
 |---|---|
 | 1 Fresh install captures the default | `test_first_run_captures_default` |
-| 2 Books ↔ Comics round trip | `test_switching_round_trip_sticky`, `integration_check.py` §4 |
+| 2 Books ↔ Comics round trip | `test_switching_round_trip_sticky`, `integration_check.py` §4, `gui_smoke.sh` |
 | 3 Restart in Comics | `test_restart_in_comics`, `integration_check.py` §5 |
 | 4 Sticky off | `test_locked_mode_does_not_save_on_leave` |
 | 5 New source installed | `test_new_source_notice_is_shown_once`, `test_new_source_policy` |
@@ -237,9 +251,8 @@ calibre's prefs *backup* file at the next shutdown. This doesn't matter in pract
 Also covered: dry run, the auto-save guard, idempotent apply, sources that can't be disabled,
 junk profiles, menu actions, edit pre-fill per mode, and the "show active" text.
 
-`scripts/integration_check.py` runs the core paths inside a real calibre against a throwaway
-config directory: real registry, real `metadata.db`, a fresh process seeing the change, and
-the Qt dialog and settings widget offscreen.
+`scripts/integration_check.py` and `scripts/gui_smoke.sh` cover the same paths inside a real
+calibre, with a throwaway config directory and throwaway libraries (see section 5).
 
 ## 7. Decisions on the plan's open questions
 

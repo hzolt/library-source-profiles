@@ -10,7 +10,9 @@ Because the profile lives in the library, it moves with the library when it is r
 moved or opened from another computer.
 
 > Status: **0.1.0, early development.** Phase 1 and most of Phase 2 of the
-> [plan](docs/PLAN.md) are implemented. See [docs/DESIGN.md](docs/DESIGN.md) for how it works.
+> [plan](docs/PLAN.md) are implemented and pass unit, integration and GUI smoke tests on
+> calibre 7.6 (Linux). Not yet tried by hand on a desktop. See
+> [docs/DESIGN.md](docs/DESIGN.md) for how it works and what is still open.
 
 ## Install
 
@@ -77,6 +79,8 @@ library_source_profiles/   the plugin (zipped as-is)
   dialogs.py               profile checklist dialog (Qt)
 tests/                     pytest; runs without calibre via a fake source registry
 scripts/build.py           builds the installable zip
+scripts/integration_check.py  checks against a real calibre (run with calibre-debug -e)
+scripts/gui_smoke.sh       end-to-end run of the real calibre GUI, offscreen (Linux)
 scripts/make_icon.py       regenerates images/icon.png (Pillow)
 docs/PLAN.md               original plan
 docs/DESIGN.md             detailed design and calibre API notes
@@ -86,6 +90,12 @@ docs/DESIGN.md             detailed design and calibre API notes
 python -m pytest            # unit tests (no calibre needed)
 ruff check .                # lint
 calibre-customize -b library_source_profiles && calibre-debug -g   # run in calibre
+
+# Against a real calibre, in a throwaway config dir (never point these at your real one):
+export CALIBRE_CONFIG_DIRECTORY=$(mktemp -d)
+calibre-customize -b library_source_profiles
+QT_QPA_PLATFORM=offscreen calibre-debug -e scripts/integration_check.py
+scripts/gui_smoke.sh        # creates its own config dir and libraries
 ```
 
 With `calibre-debug -g`, the plugin logs every hook to the console, with lines prefixed
