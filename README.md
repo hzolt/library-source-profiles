@@ -9,16 +9,21 @@ calibre stores the enabled sources globally (`customize.py.json`). This plugin s
 Because the profile lives in the library, it moves with the library when it is renamed,
 moved or opened from another computer.
 
-> Status: **0.1.0, early development.** Phase 1 and most of Phase 2 of the
+> Status: **early development, not released yet.** Phase 1 and most of Phase 2 of the
 > [plan](docs/PLAN.md) are implemented and pass unit, integration and GUI smoke tests on
 > calibre 7.6 (Linux). Not yet tried by hand on a desktop. See
 > [docs/DESIGN.md](docs/DESIGN.md) for how it works and what is still open.
 
 ## Install
 
-1. Build the zip: `python scripts/build.py` (creates `dist/library-source-profiles-<version>.zip`).
+1. Get the zip:
+   - a release: `Library_Source_Profiles-<version>.zip` from the repository's
+     [Releases](../../releases), or
+   - the latest build of `main`: `Library_Source_Profiles-main.zip` from the `main-build`
+     pre-release (calibre shows its version as 0.0.0), or
+   - build it yourself: `python scripts/build.py` writes `dist/Library_Source_Profiles.zip`.
 2. In calibre: Preferences → Plugins → *Load plugin from file*, pick the zip, restart calibre.
-   (Or from a shell: `calibre-customize -a dist/library-source-profiles-0.1.0.zip`.)
+   (Or from a shell: `calibre-customize -a Library_Source_Profiles-<version>.zip`.)
 3. Add the **Source profiles** button to a toolbar: Preferences → Toolbars & menus.
 
 Requires calibre 6.0 or later.
@@ -78,7 +83,7 @@ library_source_profiles/   the plugin (zipped as-is)
   config.py                JSONConfig settings + settings widget (Qt)
   dialogs.py               profile checklist dialog (Qt)
 tests/                     pytest; runs without calibre via a fake source registry
-scripts/build.py           builds the installable zip
+scripts/build.py           builds the installable zip (--version v1.2.3 --output FILE)
 scripts/integration_check.py  checks against a real calibre (run with calibre-debug -e)
 scripts/gui_smoke.sh       end-to-end run of the real calibre GUI, offscreen (Linux)
 scripts/make_icon.py       regenerates images/icon.png (Pillow)
@@ -100,3 +105,22 @@ scripts/gui_smoke.sh        # creates its own config dir and libraries
 
 With `calibre-debug -g`, the plugin logs every hook to the console, with lines prefixed
 `[Library Source Profiles]`.
+
+### Continuous integration and releases
+
+`.github/workflows/build-calibre-package.yml` lints and tests every pull request and push. It
+also builds the zip:
+
+- **Push to `main`:** replaces the `main-build` pre-release with
+  `Library_Source_Profiles-main.zip`.
+- **Tag `v*`:** publishes a release named after the tag, with
+  `Library_Source_Profiles-<tag>.zip`.
+
+The version comes only from the tag. The source keeps `version = (0, 0, 0)`, and
+`scripts/build.py` writes the tag into the zip: `v1.2.3` becomes `(1, 2, 3)`, and `v3.2` becomes
+`(3, 2, 0)`. A `v...` tag that isn't numeric fails the build, because calibre couldn't load it.
+To release:
+
+```sh
+git tag v0.1.0 && git push origin v0.1.0
+```

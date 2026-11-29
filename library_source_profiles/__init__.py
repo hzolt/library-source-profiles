@@ -14,7 +14,9 @@ class LibrarySourceProfilesPlugin(InterfaceActionBase):
                    'change libraries.')
     supported_platforms = ['windows', 'osx', 'linux']
     author = 'hzolt'
-    version = (0, 1, 0)
+    # Written from the git tag by scripts/build.py: v1.2.3 -> (1, 2, 3).
+    # Test builds (from main, or local) keep 0.0.0.
+    version = (0, 0, 0)
     minimum_calibre_version = (6, 0, 0)
 
     actual_plugin = 'calibre_plugins.library_source_profiles.ui:LibrarySourceProfilesAction'
