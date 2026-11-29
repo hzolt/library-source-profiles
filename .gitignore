@@ -1,0 +1,9 @@
+__pycache__/
+*.py[co]
+.pytest_cache/
+.ruff_cache/
+dist/
+
+# Plugin zips built by scripts/build.py, locally or in CI
+*.zip
+output/

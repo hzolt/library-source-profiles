@@ -1,0 +1,12 @@
+# Development tooling only. The plugin itself is packaged with scripts/build.py.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+# Injected by calibre: _ (gettext) is a builtin, get_icons is added to plugin modules.
+builtins = ["_", "get_icons"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
